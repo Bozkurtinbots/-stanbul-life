@@ -1,0 +1,42 @@
+
+name: Build Istanbul Life APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract game project
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+          ARCHIVE=$(find . -maxdepth 1 -iname '*.zip' -type f | head -n 1)
+          test -n "$ARCHIVE"
+          mkdir /tmp/game
+          unzip -q "$ARCHIVE" -d /tmp/game
+          ROOT=$(find /tmp/game -mindepth 1 -maxdepth 1 -type d | head -n 1)
+          cp -R "$ROOT"/. .
+
+      - name: Build APK
+        run: |
+          gradle --version
+          gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: istanbul-life-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
